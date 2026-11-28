@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="24" height="24" viewBox="0 0 24 24"
+     fill="none" stroke="#FFFFFF" stroke-width="1.75"
+     stroke-linecap="round" stroke-linejoin="round"
+     role="img" aria-labelledby="sheets-title">
+  <title id="sheets-title">Sheets</title>
+  <path d="M4 6.5V20A1.5 1.5 0 0 0 5.5 21.5H16.5"/>
+  <path d="M9 2.5H16.5L21 7V17.5A1.5 1.5 0 0 1 19.5 19H9A1.5 1.5 0 0 1 7.5 17.5V4A1.5 1.5 0 0 1 9 2.5Z"/>
+  <path d="M16.5 2.5V7H21M10.5 11H18M10.5 14.5H16.5"/>
+</svg>

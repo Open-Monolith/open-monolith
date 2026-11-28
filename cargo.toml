@@ -1,6 +1,8 @@
 [workspace]
 members = ["crates/*"]
 resolver = "3"
+exclude = ["vendor/egui_tiles-0.17.1"]
+
 
 [profile.dev]
 opt-level = 1

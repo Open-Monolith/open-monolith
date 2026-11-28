@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="24" height="24" viewBox="0 0 24 24"
+     fill="none" stroke="#FFFFFF" stroke-width="1.75"
+     stroke-linecap="round" stroke-linejoin="round"
+     role="img" aria-labelledby="views-title">
+  <title id="views-title">Views</title>
+  <path d="M2.25 12C4.4 7.9 7.65 5.75 12 5.75S19.6 7.9 21.75 12C19.6 16.1 16.35 18.25 12 18.25S4.4 16.1 2.25 12Z"/>
+  <circle cx="12" cy="12" r="3"/>
+</svg>

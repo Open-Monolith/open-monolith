@@ -6,5 +6,7 @@ edition = "2024"
 [dependencies]
 bevy = "0.20.1"
 bevy_egui = "0.43.1"
+egui_extras = { version = "0.36.0",default-features = false, features = ["svg"]}
 egui_tiles = "0.17.1"
 monolith-core = { version = "0.1.0", path = "../monolith-core" }
+strum_macros = "0.28.0"
