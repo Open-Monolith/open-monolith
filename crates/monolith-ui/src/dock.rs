@@ -131,6 +131,9 @@ impl Behavior<PaneKind> for DockBehavior {
             PaneKind::Properties => {
                 panes::properties::draw(ui);
             }
+            PaneKind::Explorer => {
+                panes::explorer::draw(ui);
+            }
             _ => {
                 let (title, _) = pane.presentation();
                 ui.label(title);

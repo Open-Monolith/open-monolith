@@ -9,7 +9,7 @@ pub(crate) struct PanelTab {
     pub(crate) draw: fn(&mut egui::Ui)
 }
 
-pub fn draw(id: egui::Id, ui: &mut egui::Ui,  tabs: &[PanelTab] ) {
+pub fn draw(id: egui::Id, ui: &mut egui::Ui,  tab_group: &[&[PanelTab]] ) {
 
     let mut tab_index = ui.ctx().data_mut(|data| {
         data.get_temp::<usize>(id).unwrap_or(0)
@@ -35,22 +35,31 @@ pub fn draw(id: egui::Id, ui: &mut egui::Ui,  tabs: &[PanelTab] ) {
                 visuals.widgets.hovered.weak_bg_fill = colors.surface_hover;    // hovering
                 
 
-
-                for (index, paneltab) in tabs.iter().enumerate() {
-                    let button = egui::Button::image(paneltab.icon.image(16.0))
-                        .stroke(egui::Stroke::NONE)
-                        .corner_radius(egui::CornerRadius::ZERO)
-                        .selected(tab_index == index);
-
-                    if ui.add_sized([24.0, 24.0], button).clicked() {
-                        tab_index = index;
+                for (group_index, panel_group) in tab_group.iter().enumerate() {
+                    if panel_group.is_empty() {
+                        continue;
                     }
+                    for (index, panel_tab) in panel_group.iter().enumerate() {
+                        let button = egui::Button::image(panel_tab.icon.image(16.0))
+                            .stroke(egui::Stroke::NONE)
+                            .corner_radius(egui::CornerRadius::ZERO)
+                            .selected(tab_index == index);
+
+                        if ui.add_sized([24.0, 24.0], button).clicked() {
+                            tab_index = index;
+                        }
+                    }
+                                    
+                    if group_index + 1 < tab_group.len() {
+                        ui.separator();
+                    }
+
                 }
             });
         });
 
     egui::CentralPanel::default().show(ui, |ui| {
-        if let Some(tab) = tabs.get(tab_index) {
+        if let Some(tab) = tab_group.iter().copied().flatten().nth(tab_index) {
             (tab.draw)(ui);
         }
     });
