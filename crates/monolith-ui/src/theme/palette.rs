@@ -2,9 +2,9 @@ use bevy_egui::egui::{Color32, Theme};
 
 #[derive(Clone, Copy, Debug)]
 pub struct AppColors {
-    pub canvas: Color32,
-    pub surface: Color32,
-    pub surface_subtle: Color32,
+    pub canvas: Color32, // background most
+    pub surface: Color32, // surface of panels
+    pub surface_subtle: Color32, // the small dark color accent of panels
     pub text: Color32,
     pub muted_text: Color32,
     pub border: Color32,
@@ -20,12 +20,12 @@ impl AppColors {
             Theme::Dark => Self {
                 canvas: Color32::from_hex("#181818").unwrap(),
                 surface: Color32::from_hex("#282828").unwrap(),
-                surface_subtle: Color32::from_hex("#202226").unwrap(),
+                surface_subtle: Color32::from_hex("#1F1F1F").unwrap(),
                 text: Color32::from_hex("#E6E8EB").unwrap(),
                 muted_text: Color32::from_hex("#AAAFB7").unwrap(),
                 border: Color32::from_hex("#50545C").unwrap(),
                 surface_hover: Color32::from_hex("#383C43").unwrap(),
-                surface_pressed: Color32::from_hex("#444C58").unwrap(),
+                surface_pressed: Color32::from_hex("#282828").unwrap(),
                 accent: Color32::from_hex("#62A0FF").unwrap(),
                 on_accent: Color32::from_hex("#0F1825").unwrap(),
             },

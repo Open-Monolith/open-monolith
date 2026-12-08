@@ -6,7 +6,7 @@ pub mod dock;
 pub mod panes;
 pub mod icons;
 pub mod theme;
-
+pub mod widgets;
 
 use crate::ui::{setup, draw_ui};
 

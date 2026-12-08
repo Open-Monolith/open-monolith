@@ -10,7 +10,7 @@ use bevy::{
 use egui_tiles::{Container, Tile, Tiles, Tree};
 use egui_extras;
 
-use crate::dock::{Dock, DockBehavior, ViewportImage};
+use crate::{dock::{Dock, DockBehavior, ViewportImage}, panes::PaneKind};
 use crate::theme::{self, ThemeSettings};
 
 pub fn setup(
@@ -44,13 +44,13 @@ pub fn setup(
 
     let mut tiles = Tiles::default();
 
-    let viewport = tiles.insert_pane("Viewport");
-    let properties = tiles.insert_pane("Properties");
-    let project_browser = tiles.insert_pane("Project Browser");
+    let viewport = tiles.insert_pane(PaneKind::Viewport);
+    let properties = tiles.insert_pane(PaneKind::Properties);
+    let explorer = tiles.insert_pane(PaneKind::Explorer);
 
     let left = tiles.insert_tab_tile(vec![properties]);
     let center = tiles.insert_tab_tile(vec![viewport]);
-    let right = tiles.insert_tab_tile(vec![project_browser]);
+    let right = tiles.insert_tab_tile(vec![explorer]);
     let root = tiles.insert_horizontal_tile(vec![left, center, right]);
 
 
@@ -70,7 +70,7 @@ pub fn draw_ui(
     mut dock: ResMut<Dock>,
     viewport: Res<ViewportImage>,
     mut images: ResMut<Assets<Image>>,
-    mut theme: ResMut<ThemeSettings>
+    theme: ResMut<ThemeSettings>
 ) -> Result {
     let texture = contexts.add_image(EguiTextureHandle::Strong(viewport.0.clone()));
 

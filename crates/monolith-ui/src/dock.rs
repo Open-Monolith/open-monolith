@@ -2,14 +2,18 @@ use bevy::prelude::*;
 use bevy_egui::egui;
 use egui_tiles::{Behavior, Tile, TileId, Tiles, Tree, UiResponse};
 
-use crate::{panes, theme::AppColors};
+use crate::{
+    icons::Icon,
+    panes::{self, PaneKind},
+    theme::AppColors,
+};
 
 pub const BACKGROUND: egui::Color32 = egui::Color32::from_rgb(24, 24, 24);
 pub const CARD_COLOR: egui::Color32 = egui::Color32::from_rgb(40, 40, 40);
 pub const CORNER_RADIUS: u8 = 8;
 
 #[derive(Resource)]
-pub struct Dock(pub Tree<&'static str>);
+pub struct Dock(pub Tree<PaneKind>);
 
 #[derive(Resource)]
 pub struct ViewportImage(pub Handle<Image>);
@@ -20,38 +24,56 @@ pub struct DockBehavior {
     pub colors: AppColors,
 }
 
-impl Behavior<&'static str> for DockBehavior {
-    fn tab_title_for_pane(&mut self, pane: &&'static str) -> egui::WidgetText {
-        (*pane).into()
+impl Behavior<PaneKind> for DockBehavior {
+    fn tab_title_for_pane(&mut self, pane: &PaneKind) -> egui::WidgetText {
+        let (title, _) = (*pane).presentation();
+
+        title.into()
     }
 
     fn tab_ui(
         &mut self,
-        tiles: &mut Tiles<&'static str>,
+        tiles: &mut Tiles<PaneKind>,
         ui: &mut egui::Ui,
         id: egui::Id,
         tile_id: TileId,
         state: &egui_tiles::TabState,
     ) -> egui::Response {
-        let title = match tiles.get(tile_id) {
-            Some(Tile::Pane(name)) => *name,
-            _ => "Pane",
+        let Some(Tile::Pane(current)) = tiles.get_mut(tile_id) else {
+            return ui.label("Pane");
         };
 
+        let (_, icon) = current.presentation();
         ui.push_id(id, |ui| {
-            ui.add(
-                egui::Button::new(format!("!{title}"))
-                    .frame(false)
-                    .selected(state.active)
-                    .sense(egui::Sense::click_and_drag()),
-            )
+            let trigger = ui.add_sized(
+                [24.0, 24.0],
+                egui::Button::image(icon.image(16.0)).frame(false),
+            );
+
+            let frame = egui::Frame::popup(ui.style()).stroke(egui::Stroke::NONE);
+
+            egui::Popup::menu(&trigger).frame(frame).show(|ui| {
+                for kind in PaneKind::ALL {
+                    let (title, icon) = kind.presentation();
+                    let row = egui::Button::image_and_text(icon.image(16.0), title)
+                        .selected(kind == *current)
+                        .stroke(egui::Stroke::NONE);
+
+                    if ui.add(row).clicked() {
+                        *current = kind;
+                        ui.close();
+                    }
+                }
+            });
+
+            trigger.on_hover_cursor(egui::CursorIcon::Default)
         })
         .inner
     }
 
     fn tab_bar_left_ui(
         &mut self,
-        tiles: &Tiles<&'static str>,
+        tiles: &Tiles<PaneKind>,
         ui: &mut egui::Ui,
         tile_id: TileId,
         _tabs: &egui_tiles::Tabs,
@@ -64,7 +86,7 @@ impl Behavior<&'static str> for DockBehavior {
             );
         }
 
-        ui.add_space(8.0);
+        ui.add_space(1.);
     }
 
     fn tab_bar_color(&self, _visuals: &egui::Visuals) -> egui::Color32 {
@@ -78,7 +100,7 @@ impl Behavior<&'static str> for DockBehavior {
     fn tab_outline_stroke(
         &self,
         _visuals: &egui::Visuals,
-        _tiles: &Tiles<&'static str>,
+        _tiles: &Tiles<PaneKind>,
         _tile_id: TileId,
         _state: &egui_tiles::TabState,
     ) -> egui::Stroke {
@@ -101,21 +123,17 @@ impl Behavior<&'static str> for DockBehavior {
         }
     }
 
-    fn pane_ui(
-        &mut self,
-        ui: &mut egui::Ui,
-        _tile_id: TileId,
-        pane: &mut &'static str,
-    ) -> UiResponse {
+    fn pane_ui(&mut self, ui: &mut egui::Ui, _tile_id: TileId, pane: &mut PaneKind) -> UiResponse {
         match *pane {
-            "Viewport" => {
+            PaneKind::Viewport => {
                 self.viewport_size = panes::viewport::draw(ui, self.texture);
             }
-            "Properties" => {
+            PaneKind::Properties => {
                 panes::properties::draw(ui);
             }
             _ => {
-                ui.label(*pane);
+                let (title, _) = pane.presentation();
+                ui.label(title);
             }
         }
 
