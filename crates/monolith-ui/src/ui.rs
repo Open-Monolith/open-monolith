@@ -13,13 +13,19 @@ use egui_extras;
 use crate::{dock::{Dock, DockBehavior, ViewportImage}, panes::PaneKind};
 use crate::theme::{self, ThemeSettings};
 
-pub fn setup(
-    mut commands: Commands,
-    mut images: ResMut<Assets<Image>>,
-    mut egui_settings: ResMut<EguiGlobalSettings>,
-) {
-    egui_settings.auto_create_primary_context = false;
-    commands.spawn((Camera2d, PrimaryEguiContext));
+struct ViewportTarget {
+    camera: Entity,
+    image: Handle<Image>,
+    texture: egui::TextureId,
+    pane_size: Option<egui::Vec2>
+}
+
+fn create_viewport(
+    commands: &mut Commands,
+    images: &mut Assets<Image>,
+    contexts: &mut EguiContexts
+) -> ViewportTarget {
+    
 
     let image = images.add(Image::new_target_texture(
         512,
@@ -28,7 +34,7 @@ pub fn setup(
         None,
     ));
 
-    commands.spawn((
+    let camera = commands.spawn((
         Camera3d::default(),
         Camera {
             order: -1,
@@ -38,9 +44,26 @@ pub fn setup(
         },
         RenderTarget::Image(image.clone().into()),
         Transform::from_xyz(4.0, 3.0, 6.0).looking_at(Vec3::ZERO, Vec3::Y),
-    ));
+    )).id();
 
-    commands.insert_resource(ViewportImage(image));
+    let texture = contexts.add_image(EguiTextureHandle::Weak((image.id())));
+
+    ViewportTarget {
+        camera,
+        image,
+        texture,
+        pane_size: None,
+    }
+}
+
+pub fn setup(
+    mut commands: Commands,
+    mut images: ResMut<Assets<Image>>,
+    mut egui_settings: ResMut<EguiGlobalSettings>,
+) {
+    egui_settings.auto_create_primary_context = false;
+    commands.spawn((Camera2d, PrimaryEguiContext));
+
 
     let mut tiles = Tiles::default();
 
