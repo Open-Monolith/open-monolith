@@ -4,6 +4,9 @@ use bevy_egui::egui;
 pub mod palette;
 pub use palette::AppColors;
 
+
+pub(crate) const DOCK_CORNER_RADIUS: egui::CornerRadius = egui::CornerRadius::same(8);
+
 #[derive(Resource)]
 pub struct ThemeSettings {
     pub mode: egui::Theme,

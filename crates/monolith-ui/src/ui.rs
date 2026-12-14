@@ -7,11 +7,17 @@ use bevy::{
     render::render_resource::{Extent3d, TextureFormat},
 };
 
-use egui_tiles::{Container, Tile, Tiles, Tree};
+use egui_tiles::{Container, Tile, TileId, Tiles, Tree};
 use egui_extras;
 
-use crate::{dock::{Dock, DockBehavior, ViewportImage}, panes::PaneKind};
+use crate::{dock::{Dock, DockBehavior, ViewportImage}, panes::{self, PaneKind}};
 use crate::theme::{self, ThemeSettings};
+
+use std::collections::HashMap;
+
+
+#[derive(Resource, Default)]
+pub struct Viewports(HashMap<TileId, ViewportTarget>);
 
 struct ViewportTarget {
     camera: Entity,
@@ -64,7 +70,7 @@ pub fn setup(
     egui_settings.auto_create_primary_context = false;
     commands.spawn((Camera2d, PrimaryEguiContext));
 
-
+    commands.init_resource::<Viewports>();
     let mut tiles = Tiles::default();
 
     let viewport = tiles.insert_pane(PaneKind::Viewport);
@@ -91,27 +97,25 @@ pub fn setup(
 pub fn draw_ui(
     mut contexts: EguiContexts,
     mut dock: ResMut<Dock>,
-    viewport: Res<ViewportImage>,
+    mut commands: Commands,
+    mut viewports: ResMut<Viewports>,
+    mut cameras: Query<&mut Camera>,
     mut images: ResMut<Assets<Image>>,
-    theme: ResMut<ThemeSettings>
+    theme: Res<ThemeSettings>,
 ) -> Result {
-    let texture = contexts.add_image(EguiTextureHandle::Strong(viewport.0.clone()));
+    let ctx = contexts.ctx_mut()?.clone();
+    egui_extras::install_image_loaders(&ctx);
+    let colors = theme::apply(&ctx, theme.mode);
 
-    let ctx = contexts.ctx_mut()?;
-    egui_extras::install_image_loaders(ctx);
-
-    let colors = theme::apply(ctx, theme.mode);
-
-    let mut behavior = DockBehavior {
-        texture,
-        viewport_size: None,
-        colors
-    };
+    // A pane that draws this pass will report its size again below.
+    for target in viewports.0.values_mut() {
+        target.pane_size = None;
+    }
 
     let mut root_ui = egui::Ui::new(
         ctx.clone(),
         "monolith_root".into(),
-        egui::UiBuilder::new()  
+        egui::UiBuilder::new()
             .layer_id(egui::LayerId::background())
             .max_rect(ctx.viewport_rect()),
     );
@@ -123,12 +127,46 @@ pub fn draw_ui(
                 .inner_margin(egui::Margin::same(6)),
         )
         .show(&mut root_ui, |ui| {
+            let mut draw_viewport = |tile_id: TileId, ui: &mut egui::Ui| {
+                let target = viewports.0.entry(tile_id).or_insert_with(|| {
+                    create_viewport(&mut commands, &mut images, &mut contexts)
+                });
+
+                target.pane_size = panes::viewport::draw(ui, target.texture);
+            };
+
+            let mut behavior = DockBehavior {
+                draw_viewport: &mut draw_viewport,
+                colors,
+            };
+
             dock.0.ui(&mut behavior, ui);
         });
 
-    // Match the render resolution to the pane's physical pixel size.
-    if let Some(size) = behavior.viewport_size {
-        let scale = ctx.pixels_per_point();
+    // Remove cameras for tiles that were closed or switched to another pane kind.
+    viewports.0.retain(|&tile_id, target| {
+        if matches!(dock.0.tiles.get(tile_id), Some(Tile::Pane(PaneKind::Viewport))) {
+            true
+        } else {
+            commands.entity(target.camera).despawn();
+            false
+        }
+    });
+
+    let scale = ctx.pixels_per_point();
+
+    for target in viewports.0.values() {
+        let visible = target.pane_size.is_some();
+
+        if let Ok(mut camera) = cameras.get_mut(target.camera) {
+            if camera.is_active != visible {
+                camera.is_active = visible;
+            }
+        }
+
+        let Some(size) = target.pane_size else {
+            continue;
+        };
 
         let target_size = Extent3d {
             width: (size.x * scale).round().max(1.0) as u32,
@@ -136,8 +174,12 @@ pub fn draw_ui(
             depth_or_array_layers: 1,
         };
 
-        if let Some(mut image) = images.get_mut(&viewport.0) {
-            if image.texture_descriptor.size != target_size {
+        let needs_resize = images
+            .get(&target.image)
+            .is_some_and(|image| image.texture_descriptor.size != target_size);
+
+        if needs_resize {
+            if let Some(mut image) = images.get_mut(&target.image) {
                 image.resize(target_size);
             }
         }

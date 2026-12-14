@@ -3,14 +3,9 @@ use bevy_egui::egui;
 use egui_tiles::{Behavior, Tile, TileId, Tiles, Tree, UiResponse};
 
 use crate::{
-    icons::Icon,
-    panes::{self, PaneKind},
-    theme::AppColors,
+    panes::{self, PaneKind}, theme::{AppColors, DOCK_CORNER_RADIUS},
 };
 
-pub const BACKGROUND: egui::Color32 = egui::Color32::from_rgb(24, 24, 24);
-pub const CARD_COLOR: egui::Color32 = egui::Color32::from_rgb(40, 40, 40);
-pub const CORNER_RADIUS: u8 = 8;
 
 #[derive(Resource)]
 pub struct Dock(pub Tree<PaneKind>);
@@ -18,13 +13,12 @@ pub struct Dock(pub Tree<PaneKind>);
 #[derive(Resource)]
 pub struct ViewportImage(pub Handle<Image>);
 
-pub struct DockBehavior {
-    pub texture: egui::TextureId,
-    pub viewport_size: Option<egui::Vec2>,
+pub struct DockBehavior<'a> {
+    pub draw_viewport: &'a mut dyn FnMut(TileId, &mut egui::Ui),
     pub colors: AppColors,
 }
 
-impl Behavior<PaneKind> for DockBehavior {
+impl Behavior<PaneKind> for DockBehavior<'_> {
     fn tab_title_for_pane(&mut self, pane: &PaneKind) -> egui::WidgetText {
         let (title, _) = (*pane).presentation();
 
@@ -81,8 +75,8 @@ impl Behavior<PaneKind> for DockBehavior {
         if let Some(rect) = tiles.rect(tile_id) {
             ui.ctx().layer_painter(ui.layer_id()).rect_filled(
                 rect,
-                egui::CornerRadius::same(CORNER_RADIUS),
-                CARD_COLOR,
+                DOCK_CORNER_RADIUS,
+                self.colors.surface,
             );
         }
 
@@ -123,10 +117,10 @@ impl Behavior<PaneKind> for DockBehavior {
         }
     }
 
-    fn pane_ui(&mut self, ui: &mut egui::Ui, _tile_id: TileId, pane: &mut PaneKind) -> UiResponse {
+    fn pane_ui(&mut self, ui: &mut egui::Ui, tile_id: TileId, pane: &mut PaneKind) -> UiResponse {
         match *pane {
             PaneKind::Viewport => {
-                self.viewport_size = panes::viewport::draw(ui, self.texture);
+                (self.draw_viewport)(tile_id, ui);
             }
             PaneKind::Properties => {
                 panes::properties::draw(ui);
